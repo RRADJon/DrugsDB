@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "errors": [],
+  "new_applications": 100,
+  "audited_results": 148,
+  "selected_label_summaries": 100,
+  "new_source_fragments": 2461,
+  "exact_text_checks_against_PDFs": true,
+  "independent_semantic_accuracy": "NOT_MEASURED"
+}

@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "errors": [],
+  "scientific_result_rows_checked": 148,
+  "source_fragments_reassembled_and_compared": 2504,
+  "source_PDF_checks": "See source_checks.json; 110 saved PDFs",
+  "clarity_findings": [
+    "100 label-level summaries are not normalized individual studies.",
+    "No independent semantic accuracy estimate.",
+    "Approval years and sponsor metadata absent for original five workbook entries.",
+    "Clinical Studies can contain animal efficacy (Raxibacumab).",
+    "130 saved document versions do not represent the complete linked-document inventory.",
+    "Center, review division and disease are not consistently normalized.",
+    "Historical label dates are not necessarily current labels or study dates.",
+    "85 NCT mentions do not represent 85 independently normalized trials."
+  ]
+}

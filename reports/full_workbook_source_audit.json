@@ -1,13 +1,1 @@
-{
-  "passed": true,
-  "errors": [],
-  "saved_document_versions": 130,
-  "PDF_versions_found_by_exact_SHA256": 130,
-  "versions_with_cited_fragments": 109,
-  "source_fragments_checked_against_PDF_page_offsets": 2504,
-  "source_backed_applications": 105,
-  "structured_results": 148,
-  "label_summaries": 100,
-  "independent_semantic_accuracy": "NOT_MEASURED",
-  "scope": "Source integrity for saved historical FDA documents; not exhaustive scientific review or live-link availability"
-}
+{"passed":true,"errors":[],"saved_document_versions":130,"PDF_versions_found_by_exact_SHA256":130,"versions_with_cited_fragments":109,"source_fragments_checked_against_PDF_page_offsets":2504,"source_backed_applications":105,"structured_results":148,"label_summaries":100,"independent_semantic_accuracy":"NOT_MEASURED","scope":"Source integrity for saved historical FDA documents; not exhaustive scientific review or live-link availability"}

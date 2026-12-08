@@ -1,0 +1,19 @@
+{
+  "baseline_structured_results": 351,
+  "new_direct_source_assertions": 41,
+  "result_assertions_after_source_filter": 392,
+  "applications_with_cited_evidence": 104,
+  "applications_with_structured_results": 28,
+  "label_summaries": 99,
+  "checked_document_versions": 130,
+  "expected_source_hashes_matched": 129,
+  "passages_checked": 2525,
+  "exact_source_page_offsets_passed": 2512,
+  "quarantined_passages": 13,
+  "quarantined_structured_results": 0,
+  "quarantined_summaries": 1,
+  "new_independent_scientific_review_performed": false,
+  "full_scientific_extraction_complete": false,
+  "API_inference_calls_this_batch": 0,
+  "extractor": "ChatGPT direct document reading in this conversation; no API model identity asserted"
+}

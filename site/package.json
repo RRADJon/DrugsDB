@@ -1,9 +1,0 @@
-{
-  "name": "drugsdb-complete-saved-label-snapshot",
-  "private": true,
-  "scripts": {
-    "test": "node tests/core.test.cjs && node --max-old-space-size=4096 tests/offline.test.cjs",
-    "test:browser": "node tests/browser-offline.test.cjs"
-  },
-  "devDependencies": {"jsdom": "26.1.0", "playwright": "1.62.1"}
-}

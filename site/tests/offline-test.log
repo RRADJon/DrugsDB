@@ -1,0 +1,9 @@
+PASS Complete catalog initializes and reads Lipitor with every external origin blocked
+PASS Original JSON download is a whole source record, not pointers or snippets
+PASS Machine-readable provenance includes bulk ZIP, member, record index and hashes
+PASS CSV carries snapshot and exact field/array provenance
+PASS Reset browses all 265,535 saved records and page two is available
+PASS A new application and its clinical/nonclinical content are searchable during FDA outage
+PASS No-match searches are not replaced with a partial/example dataset
+PASS All requests stayed under the website origin; no uncaught UI exceptions
+PASS Eight diverse label reconstructions equal the retained source API records

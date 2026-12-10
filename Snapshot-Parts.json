@@ -1,0 +1,25 @@
+{
+  "snapshot_id": "2026-12-09-71f2467a5e6c-br1",
+  "record_count": 265535,
+  "all_parts_required": true,
+  "parts": [
+    {
+      "filename": "DrugsDB_Labels_Data_20261209_Part_1_of_3.zip",
+      "bytes": 209476033,
+      "sha256": "30aa007adf7a9b7fd2e29656e390285d29d2021f08f22ee6b965a89765e49e6d",
+      "files": 4766
+    },
+    {
+      "filename": "DrugsDB_Labels_Data_20261209_Part_2_of_3.zip",
+      "bytes": 210219724,
+      "sha256": "36889bd91611dd20534daa4b67a53fa41a501212eff880d309dd9f5cda270c55",
+      "files": 1150
+    },
+    {
+      "filename": "DrugsDB_Labels_Data_20261209_Part_3_of_3.zip",
+      "bytes": 194143055,
+      "sha256": "e27bbf2cbf28a906eb8d374573cbd206c77c4ea81e3218aceca38fb711a18510",
+      "files": 3499
+    }
+  ]
+}

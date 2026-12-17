@@ -1,0 +1,160 @@
+{
+  "passed": 22,
+  "distinct_tables": 571,
+  "results": [
+    {
+      "file": "ASPIRIN.json",
+      "record_id": "611f975b-08aa-2851-e063-6394a90a1752",
+      "items": 11,
+      "distinct_tables": 0,
+      "status": "passed"
+    },
+    {
+      "file": "CLOZARIL.json",
+      "record_id": "14601465-eda2-4063-b606-cb6cfcaaca3d",
+      "items": 102,
+      "distinct_tables": 22,
+      "status": "passed"
+    },
+    {
+      "file": "ELIQUIS.json",
+      "record_id": "2182a8bb-3893-4664-958f-c36c773267e9",
+      "items": 62,
+      "distinct_tables": 21,
+      "status": "passed"
+    },
+    {
+      "file": "ENBREL.json",
+      "record_id": "5f2e4bb2-daee-4715-92e0-60c05ce20a8c",
+      "items": 206,
+      "distinct_tables": 121,
+      "status": "passed"
+    },
+    {
+      "file": "FOSAMAX.json",
+      "record_id": "1013aa0b-071e-46c4-8bed-207bb10ac2fd",
+      "items": 44,
+      "distinct_tables": 8,
+      "status": "passed"
+    },
+    {
+      "file": "GLEEVEC.json",
+      "record_id": "2b30c65b-bf6e-4a30-9754-585d500d59f3",
+      "items": 66,
+      "distinct_tables": 26,
+      "status": "passed"
+    },
+    {
+      "file": "HUMIRA.json",
+      "record_id": "5fe81b1a-cc31-444e-a0f1-1ea4f7334b89",
+      "items": 86,
+      "distinct_tables": 34,
+      "status": "passed"
+    },
+    {
+      "file": "KEYTRUDA.json",
+      "record_id": "2291b8ec-f403-4671-9dda-da13b1a824f8",
+      "items": 212,
+      "distinct_tables": 172,
+      "status": "passed"
+    },
+    {
+      "file": "LIPITOR.json",
+      "record_id": "dd011a82-7356-4b83-86c4-b21cd9138fc6",
+      "items": 55,
+      "distinct_tables": 14,
+      "status": "passed"
+    },
+    {
+      "file": "LYFGENIA.json",
+      "record_id": "7e6dc606-b12b-4804-a746-ae47b5e18c43",
+      "items": 35,
+      "distinct_tables": 4,
+      "status": "passed"
+    },
+    {
+      "file": "OZEMPIC.json",
+      "record_id": "4b9bdfa7-1075-45cd-baac-66632beb38df",
+      "items": 68,
+      "distinct_tables": 17,
+      "status": "passed"
+    },
+    {
+      "file": "PROLIA.json",
+      "record_id": "f7182c92-ea87-4fec-b8f1-d8860f872b60",
+      "items": 47,
+      "distinct_tables": 12,
+      "status": "passed"
+    },
+    {
+      "file": "QALSODY.json",
+      "record_id": "fd8c8926-bd3e-49ef-94a1-8a964edc078a",
+      "items": 31,
+      "distinct_tables": 3,
+      "status": "passed"
+    },
+    {
+      "file": "RAXIBACUMAB.json",
+      "record_id": "5b24ce09-93c6-115b-e063-6394a90aa9f2",
+      "items": 39,
+      "distinct_tables": 7,
+      "status": "passed"
+    },
+    {
+      "file": "SEROQUEL.json",
+      "record_id": "1fc7d584-a2f0-47f7-9506-5ecb2bfebb65",
+      "items": 70,
+      "distinct_tables": 23,
+      "status": "passed"
+    },
+    {
+      "file": "TAMIFLU.json",
+      "record_id": "94a312ac-c47a-4437-8dd3-6bcd7e08e42c",
+      "items": 47,
+      "distinct_tables": 10,
+      "status": "passed"
+    },
+    {
+      "file": "TASIGNA.json",
+      "record_id": "fe0fef5b-4f09-4f67-946f-67e84d10e102",
+      "items": 50,
+      "distinct_tables": 15,
+      "status": "passed"
+    },
+    {
+      "file": "TRIKAFTA.json",
+      "record_id": "b63ac090-8d8b-43a0-82d1-558127f2d598",
+      "items": 58,
+      "distinct_tables": 21,
+      "status": "passed"
+    },
+    {
+      "file": "TYLENOL_EXTRA_STRENGTH.json",
+      "record_id": "61a29115-68ba-98de-e063-6394a90ad51b",
+      "items": 20,
+      "distinct_tables": 1,
+      "status": "passed"
+    },
+    {
+      "file": "TZIELD.json",
+      "record_id": "49def1e5-5987-4bec-8296-f3d2cc889712",
+      "items": 44,
+      "distinct_tables": 14,
+      "status": "passed"
+    },
+    {
+      "file": "VEKLURY.json",
+      "record_id": "24078e66-bb6a-4aa3-a748-30762b6416af",
+      "items": 61,
+      "distinct_tables": 23,
+      "status": "passed"
+    },
+    {
+      "file": "VILTEPSO.json",
+      "record_id": "98355289-470c-4851-bd0e-7b51614aaf9f",
+      "items": 30,
+      "distinct_tables": 3,
+      "status": "passed"
+    }
+  ]
+}

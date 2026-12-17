@@ -1,99 +1,79 @@
-/* All search and reading use this website's complete saved snapshot. */
+/* One browsing screen. All requests use the existing hosted snapshot. */
 (() => {
  'use strict';
- const C=LabelCore,$=id=>document.getElementById(id);
- const state={manifest:null,records:[],record:null,provenance:null,total:0,offset:0,values:{},generation:0,selection:0,ready:false};
+ const C=LabelCore,E=Evidence,$=id=>document.getElementById(id),PAGE=25;
+ const state={ready:false,manifest:null,groups:[],total:0,offset:0,letter:'all',browseBy:'brand',queryGeneration:0,selection:0,groupKey:null,groupTitle:'',labels:[],record:null,provenance:null,items:[],domain:'all',format:'all',text:'',page:0,expanded:null,source:null,sourcePayload:null};
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
- function status(text,error=false){$('status').textContent=text;$('status').className=error?'error':'';}
- const catalog=new StaticCatalog(p=>status(`Loading the website's saved search index: ${p.loaded.toLocaleString()} / ${p.total.toLocaleString()} labels. No openFDA requests are used.`));
- function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=node('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
- function sourceLink(text,url){const a=node('a',text);a.href=url;a.target='_blank';a.rel='noopener';return a;}
- function values(){return {text:$('query').value,application:$('application').value,productType:$('product-type').value};}
- function renderList(){
-  const list=$('record-list');list.replaceChildren();
-  for(const r of state.records){const s=C.summary(r),b=node('button',null,'record-card'+(r.id===state.record?.id?' selected':''));b.type='button';b.setAttribute('aria-pressed',String(r.id===state.record?.id));b.dataset.recordId=r.id;
-   b.append(node('strong',s.title),node('small',s.generic||s.productType||'Product metadata not reported'),node('small',s.company||'Labeler not reported'),node('small',`Label effective ${s.effective} · version ${r.version||'not reported'}`),node('span',s.application||'No application number in source metadata','tag'));b.addEventListener('click',()=>select(r));list.append(b);
-  }
-  if(!state.records.length)list.append(node('p','No matching records in this saved snapshot. This does not establish whether a product is approved or studies exist.','muted'));
-  $('result-count').textContent=state.total.toLocaleString();$('result-source').textContent=`Complete local snapshot · ${state.manifest.total_records.toLocaleString()} total label records · export ${state.manifest.source_export_date}`;
-  $('page-info').textContent=state.total?`${state.offset+1}–${state.offset+state.records.length}`:'0';$('previous').disabled=state.offset===0;$('next').disabled=state.offset+10>=state.total;$('export-page').disabled=!state.records.length;
+ function status(message='',error=false){$('status').textContent=message;$('status').hidden=!message;$('status').className=error?'error':'';}
+ const catalog=new StaticCatalog(p=>status('Loading names… '+Math.round(p.loaded/p.total*100)+'%'));
+ function download(name,value,type){const url=URL.createObjectURL(new Blob([value],{type})),a=node('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);}
+ function json(name,value){download(name,JSON.stringify(value,null,2)+'\n','application/json');}
+ function button(text,fn,cls){const b=node('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;}
+ function searchValues(){return {text:$('drug-search').value,application:$('application').value,productType:$('product-type').value,browseBy:state.browseBy,letter:state.letter};}
+ function alphabet(counts={}){$('alphabet').replaceChildren(...['all',...Array.from({length:26},(_,i)=>String.fromCharCode(65+i)),'#'].map(letter=>{const b=button(letter==='all'?'All':letter,()=>{state.letter=letter;list(0);});b.setAttribute('aria-pressed',String(state.letter===letter));b.setAttribute('aria-label',letter==='all'?'All drug names':letter==='#'?'Numbers and other names':'Drug names starting with '+letter);b.disabled=state.ready&&letter!=='all'&&!counts[letter];return b;}));}
+ async function list(offset=0){
+  if(!state.ready)return;const generation=++state.queryGeneration;$('drug-list').setAttribute('aria-busy','true');
+  try{const result=await catalog.search(searchValues(),offset);if(generation!==state.queryGeneration)return;state.groups=result.records;state.total=result.total;state.offset=result.offset;
+   alphabet(result.counts);$('drug-count').textContent=result.total.toLocaleString()+' results';$('drug-page').textContent=result.total?`${offset+1}–${offset+result.records.length}`:'0';$('previous-drugs').disabled=offset===0;$('next-drugs').disabled=offset+result.limit>=result.total;
+   const target=$('drug-list');target.replaceChildren();for(const g of result.records){const b=button('',()=>openGroup(g), 'drug-button');b.dataset.groupKey=g.key;b.setAttribute('aria-pressed',String(g.key===state.groupKey));b.append(node('strong',g.title));if(g.ingredient&&g.ingredient.toLowerCase()!==g.title.toLowerCase())b.append(node('small',g.ingredient));b.append(node('small',g.labelCount+' label'+(g.labelCount===1?'':'s')));target.append(b);}if(!result.records.length)target.append(node('p','No matching names.','small'));
+  }catch(e){if(generation===state.queryGeneration)status(e.message,true);}finally{if(generation===state.queryGeneration)$('drug-list').setAttribute('aria-busy','false');}
  }
- async function search(v=values(),offset=0){
-  if(!state.ready){status('The complete saved index is still loading. Your search fields are retained.');return;}
-  try{C.applications(v.application||'');}catch(e){status(e.message,true);return;}
-  const generation=++state.generation;state.selection++;status('Searching the saved local catalog…');$('previous').disabled=true;$('next').disabled=true;
-  try{const result=await catalog.search(v,offset);if(generation!==state.generation)return;state.records=result.records;state.total=result.total;state.offset=result.offset;state.values={...v};state.record=null;$('label-detail').hidden=true;$('label-empty').hidden=false;renderList();status(state.total?'Local search complete. Select a label to read the saved sections.':'No matches in this saved snapshot.');if(state.records.length)await select(state.records[0]);}
-  catch(e){if(generation===state.generation){status(e.message+' The existing saved snapshot has not been replaced.',true);renderList();}}
+ async function openGroup(group,preferredId){
+  const selection=++state.selection;status('Opening label…');
+  try{const result=await catalog.labels(group.key,state.browseBy);if(selection!==state.selection)return;
+   // Select a source with a usable nonfuture date first; every other source stays
+   // accessible through the label selector, including future/missing dates.
+   const cutoff=state.manifest.source_export_date.replace(/-/g,'');const chosen=result.records.find(r=>r.id===(preferredId||group.representativeId))||result.records.find(r=>/^\d{8}$/.test(r.effective_time)&&r.effective_time<=cutoff)||result.records[0];
+   if(chosen)await openLabel(chosen.id,selection,{key:group.key,title:result.title,labels:result.records});
+  }catch(e){if(selection===state.selection)status(e.message,true);}
  }
- async function select(stub){
-  const generation=state.generation,selection=++state.selection;status('Reading saved label and checking its source hash…');
-  try{const result=await catalog.record(stub.id);if(generation!==state.generation||selection!==state.selection)return;state.record=result.record;state.provenance=result.provenance;renderRecord();renderList();
-   history.replaceState(null,'',location.pathname+'#label='+encodeURIComponent(stub.id));status(`Saved label verified against its bulk-source hash · snapshot ${state.manifest.source_export_date}. openFDA availability is not needed.`);
-  }catch(e){if(generation===state.generation&&selection===state.selection)status(e.message+' No unverified replacement was displayed.',true);}
+ function renderLabelPicker(selectedId){const picker=$('label-picker');picker.replaceChildren();for(const r of state.labels){const o=r.openfda||{},title=(C.join(o.manufacturer_name)||C.summary(r).title)+' · '+C.date(r.effective_time)+(r.version?' · v'+r.version:'');const option=node('option',title);option.value=r.id;option.selected=r.id===selectedId;picker.append(option);}picker.title=state.labels.length+' label'+(state.labels.length===1?'':'s');}
+ function markGroup(){for(const b of $('drug-list').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.groupKey===state.groupKey));}
+ async function openLabel(id,selection=++state.selection,context=null){
+  status('Opening label…');$('selected-drug').setAttribute('aria-busy','true');try{const result=await catalog.record(id);if(selection!==state.selection)return;const items=await E.build(result.record,document);if(selection!==state.selection)return;
+   if(context){state.groupKey=context.key;state.groupTitle=context.title;state.labels=context.labels;}state.record=result.record;state.provenance=result.provenance;state.items=items;if(state.domain==='all'&&!items.some(i=>i.domains.some(d=>d!=='other')))state.domain='other';state.page=0;state.expanded=filtered()[0]?.id||null;renderLabelPicker(id);markGroup();renderDrug();status();syncHash();
+  }catch(e){if(selection===state.selection){if(state.record)$('label-picker').value=state.record.id;status(e.message,true);}}finally{if(selection===state.selection)$('selected-drug').setAttribute('aria-busy','false');}
  }
-  function renderRecord(){
-    const r=state.record,s=C.summary(r),o=r.openfda||{},p=state.provenance;
-    $('label-empty').hidden=true;$('label-detail').hidden=false;$('record-crumb').textContent=s.application||r.id;$('record-type').textContent=s.productType||'Product type not reported';$('record-title').textContent=s.title;$('record-generic').textContent=s.generic;$('record-company').textContent=s.company||'Manufacturer not reported in API metadata';
-    const entries=[['Application field',s.application||'Not reported'],['Route',s.route||'Not reported'],['Label effective date',s.effective],['SPL version',r.version||'Not reported'],['SPL set ID',r.set_id||'Not reported'],['API record ID',r.id],['Bulk export date',p.api_last_updated||'Not reported'],['Retrieved (UTC)',p.retrieved_at],['Displayed source','Complete local snapshot']];
-    $('record-meta').replaceChildren(...entries.map(([k,v])=>{const div=node('div');const dl=node('dl');dl.append(node('dt',k),node('dd',v));div.append(dl);return div;}));
-    const identifiers=node('table');for(const [key,value] of Object.entries(o)){const tr=node('tr'),th=node('th',C.title(key)),td=node('td');th.scope='row';th.append(node('div','openfda.'+key,'field-path'));td.className='source-text';td.textContent=Array.isArray(value)?value.map((v,i)=>`[${i}] ${typeof v==='string'?v:JSON.stringify(v)}`).join('\n'):JSON.stringify(value);tr.append(th,td);identifiers.append(tr);}$('identifier-fields').replaceChildren(identifiers);if(!Object.keys(o).length)$('identifier-fields').append(node('p','No harmonized product identifiers are reported in this record.'));
-    const links=[sourceLink('Snapshot manifest ↗',p.snapshot_manifest),sourceLink('Upstream API citation ↗',C.recordURL(r.id))];
-    if(r.set_id&&/^[\w-]+$/.test(r.set_id))links.push(sourceLink('SPL / DailyMed ↗','https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid='+encodeURIComponent(r.set_id)));
-    for(const app of o.application_number||[]){const m=app.match(/^(NDA|ANDA|BLA)(\d{6})$/);if(m)links.push(sourceLink('Drugs@FDA '+app+' ↗','https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo='+m[2]));}
-    $('source-links').replaceChildren(...links);$('section-group').value='all';$('section-search').value='';renderSections();
+ function renderDrug(){const s=C.summary(state.record);$('empty-view').hidden=true;$('selected-drug').hidden=false;$('drug-title').textContent=s.title==='Unnamed label'?'Label '+state.record.id:s.title;$('drug-subtitle').textContent=[s.generic&&s.generic.toLowerCase()!==s.title.toLowerCase()?s.generic:'',s.route,s.company].filter(Boolean).join(' · ');$('label-picker').value=state.record.id;renderDomains();renderData();}
+ function matchesTopic(item){return state.domain==='all'?item.domains.some(d=>d!=='other'):item.domains.includes(state.domain);}
+ function filtered(){const q=state.text.trim().toLowerCase();return state.items.filter(item=>matchesTopic(item)&&(state.format==='all'||item.kind===state.format)&&(!q||[item.title,item.text,item.caption,...(item.cells||[]).map(c=>c.text),...item.sources.map(s=>s.field)].filter(Boolean).join(' ').toLowerCase().includes(q)));}
+ function renderDomains(){const nav=$('domains');nav.replaceChildren();for(const [id,title] of E.DOMAINS){const count=state.items.filter(i=>id==='all'?i.domains.some(d=>d!=='other'):i.domains.includes(id)).length;const b=button(title,()=>{state.domain=id;state.page=0;state.expanded=filtered()[0]?.id||null;renderDomains();renderData();syncHash();});b.setAttribute('aria-pressed',String(state.domain===id));b.dataset.domain=id;b.append(node('small',String(count)));nav.append(b);}}
+ function renderData(){
+  const all=filtered(),start=state.page*PAGE,page=all.slice(start,start+PAGE);if(state.expanded&&!page.some(i=>i.id===state.expanded))state.expanded=null;
+  const target=$('evidence-body');target.replaceChildren();$('no-evidence').hidden=!!page.length;
+  document.querySelector('.evidence-list-wrap').hidden=!page.length;$('evidence-count').textContent=all.length+' items';$('evidence-page').textContent=all.length?`${start+1}–${start+page.length} / ${all.length}`:'0';$('previous-evidence').disabled=state.page===0;$('next-evidence').disabled=start+PAGE>=all.length;
+  $('export-csv').disabled=!all.length;$('export-json').disabled=!all.length;
+  for(const item of page){const tr=node('tr',null,'evidence-summary'+(state.expanded===item.id?' open':''));tr.dataset.evidenceId=item.id;const topic=node('td');topic.append(node('span',item.domains.map(d=>E.DOMAINS.find(x=>x[0]===d)?.[1]||d).join(' / '),'topic-label'));
+   const title=node('td'),toggle=button(item.title,()=>{state.expanded=state.expanded===item.id?null:item.id;renderData();syncHash();},'item-title');toggle.setAttribute('aria-expanded',String(state.expanded===item.id));title.append(toggle);
+   const kind=node('td',item.kind==='table'?'Table':'Text','type-label'),source=node('td');source.append(button(item.sources.length>1?item.sources.length+' sources':'Source',()=>showSource(item),'source-button'));tr.append(topic,title,kind,source);target.append(tr);
+   if(state.expanded===item.id){const detail=node('tr',null,'evidence-detail'),cell=node('td');cell.colSpan=4;const tools=node('div',null,'detail-tools');tools.append(node('span',item.kind==='table'?`${item.rows} rows · ${item.columns} columns`:(item.subtype==='postmarketing'?'Postmarketing':item.subtype==='trial_safety'?'Clinical trials':''),'small'));
+    if(item.kind==='table'){tools.append(button('Table CSV',()=>download(item.id+'-cells.csv',E.cellsCSV(item,state.record,state.provenance),'text/csv;charset=utf-8')),button('Table JSON',()=>json(item.id+'.json',E.publicItem(item,state.record,state.provenance))),button(document.body.classList.contains('expanded-table')?'Restore':'Expand',()=>{document.body.classList.toggle('expanded-table');renderData();}));}
+    else tools.append(button('Text JSON',()=>json(item.id+'.json',E.publicItem(item,state.record,state.provenance))));
+    cell.append(tools);if(item.kind==='table')cell.append(E.renderTable(item,document));else cell.append(node('div',item.text,'source-text'));detail.append(cell);target.append(detail);
+   }
   }
-
-  // Reconstruct an allowlisted DOM from an inert template. Never insert source HTML
-  // into the live document: scripts, event handlers, resource URLs and styles vanish.
-  function safeTable(html){
-    const template=document.createElement('template');template.innerHTML=html;
-    const allowed=new Set(['TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','CAPTION','COLGROUP','COL','P','DIV','SPAN','BR','SUP','SUB','B','STRONG','I','EM','UL','OL','LI','H3','H4']);
-    const drop=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','SVG','MATH','LINK','META','BASE','FORM','INPUT','BUTTON']);
-    function clean(source,target){for(const child of source.childNodes){if(child.nodeType===Node.TEXT_NODE){target.append(document.createTextNode(child.textContent));continue;}if(child.nodeType!==Node.ELEMENT_NODE)continue;
-        if(drop.has(child.tagName))continue;
-        if(child.tagName==='IMG'){target.append(node('span','[Source image: '+(child.getAttribute('alt')||'not embedded in this view')+']'));continue;}
-        if(!allowed.has(child.tagName)){clean(child,target);continue;}
-        const el=document.createElement(child.tagName.toLowerCase());for(const attr of ['colspan','rowspan','span']){const value=child.getAttribute(attr);if(value&&/^\d{1,3}$/.test(value)&&Number(value)>0)el.setAttribute(attr,value);}if(['row','col','rowgroup','colgroup'].includes(child.getAttribute('scope')))el.setAttribute('scope',child.getAttribute('scope'));clean(child,el);target.append(el);
-    }}
-    const out=node('div',null,'table-wrap');clean(template.content,out);return out;
-  }
-  function renderSections(){
-    if(!state.record)return;const group=$('section-group').value,q=$('section-search').value.trim().toLowerCase();
-    const all=C.sections(state.record),selected=all.filter(s=>(group==='all'||s.group===group)&&(!q||s.text.toLowerCase().includes(q)||s.field.includes(q.replace(/ /g,'_'))));
-    const nav=$('section-nav'),container=$('sections');nav.replaceChildren();container.replaceChildren();
-    for(const s of selected){const id='section-'+s.field+'-'+s.index,section=node('section',null,'label-section');section.id=id;
-      section.append(node('h2',C.title(s.field)+(s.index?' · item '+(s.index+1):'')),node('div',`record ${state.record.id} · ${s.field}[${s.index}]`,'field-path'));
-      if(s.kind==='html_table')section.append(safeTable(s.text));else section.append(node('div',s.text,'source-text'));
-      const details=node('details'),summary=node('summary','Exact original field value');details.append(summary,node('pre',s.text));section.append(details);
-      const a=node('a',C.title(s.field)+(s.index?' ['+s.index+']':''));a.href='#'+id;a.addEventListener('click',e=>{e.preventDefault();section.scrollIntoView({behavior:'smooth',block:'start'});});nav.append(a);container.append(section);
-    }
-    if(!selected.length)container.append(node('div',q?'No matching section text.':'No section in this group is present in this API record. This is not evidence that testing was absent.','empty'));
-  }
- function citation(){const r=state.record,p=state.provenance;return `openFDA Drug Labeling bulk snapshot ${p.snapshot_id}. ${C.summary(r).title}; SPL set ${r.set_id}; version ${r.version}; effective ${C.date(r.effective_time)}; record ${r.id}. Source ${p.bulk_source_url}, ZIP SHA-256 ${p.bulk_file_sha256}, JSON member ${p.bulk_json_member}, zero-based record index ${p.source_record_index}. Record SHA-256 ${p.record_sha256}. Saved manifest ${p.snapshot_manifest}. Cite section_field[array_index] for a passage.`;}
- $('search-form').addEventListener('submit',e=>{e.preventDefault();search();});
- function reset(){ $('search-form').reset();search(values(),0); }
- $('clear').addEventListener('click',reset);$('examples').addEventListener('click',reset);
- $('previous').addEventListener('click',()=>search(state.values,Math.max(0,state.offset-10)));$('next').addEventListener('click',()=>search(state.values,state.offset+10));
- $('section-group').addEventListener('change',renderSections);let filterTimer;$('section-search').addEventListener('input',()=>{clearTimeout(filterTimer);filterTimer=setTimeout(renderSections,200);});
- $('download-json').addEventListener('click',()=>{if(state.record)download(state.record.id+'.json',JSON.stringify(state.record,null,2)+'\n','application/json');});
- $('download-provenance').addEventListener('click',()=>{if(state.record)download(state.record.id+'-provenance.json',JSON.stringify({record_id:state.record.id,set_id:state.record.set_id,version:state.record.version,...state.provenance},null,2)+'\n','application/json');});
- $('download-csv').addEventListener('click',async()=>{if(!state.record)return;try{const r=state.record,p=state.provenance;download(r.id+'-sections.csv',await C.sectionCSV(r,p),'text/csv;charset=utf-8');status('All sections downloaded with local snapshot and bulk-source provenance.');}catch(e){status(e.message,true);}});
- $('export-page').addEventListener('click',async()=>{
-  const records=[...state.records],query={...state.values},offset=state.offset;if(!records.length)return;$('export-page').disabled=true;
-  try{const results=[];for(const r of records){status(`Preparing saved page download: ${results.length+1}/${records.length}`);results.push(await catalog.record(r.id));}
-   download('saved-label-result-page.json',JSON.stringify({scope:'Current local search result page only',snapshot_id:state.manifest.snapshot_id,query,offset,results},null,2)+'\n','application/json');status('Current page downloaded. The full saved dataset remains available on this website.');
-  }catch(e){status(e.message,true);}finally{$('export-page').disabled=!state.records.length;}
- });
- $('copy-citation').addEventListener('click',async()=>{if(!state.record)return;try{await navigator.clipboard.writeText(citation());status('Source citation copied, including saved snapshot and bulk file hashes.');}catch{status(citation());}});
- $('about-button').addEventListener('click',()=>$('about').showModal());$('close-about').addEventListener('click',()=>$('about').close());
- async function init(){
-  $('search-form').querySelector('button[type=submit]').disabled=true;$('examples').disabled=true;
-  const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1)),application=params.get('application')||hash.get('drug');if(application)$('application').value=application;
-  try{state.manifest=await catalog.init();state.ready=true;const m=state.manifest;$('dataset-date').textContent=`Saved export ${m.source_export_date} · ${m.total_records.toLocaleString()} labels · no upstream API dependency`;
-   $('search-form').querySelector('button[type=submit]').disabled=false;$('examples').disabled=false;$('snapshot-manifest').href=catalog.snapshot.manifestURL;
-   const id=hash.get('label');if(id){const result=await catalog.lookup(id);if(result.record){state.records=[result.record];state.total=1;state.values={};renderList();await select(result.record);return;}status('That label ID is not in this snapshot. Browse or search the saved records.',true);}
-   await search();
-  }catch(e){status('The website snapshot could not be loaded: '+e.message+' No request to openFDA was attempted. Retry after checking the website files/connection.',true);}
  }
+ function payload(items=filtered()){const r=state.record;return {schema_version:'drugsdb-evidence/1',record:{id:r.id,set_id:r.set_id,version:r.version,effective_time:r.effective_time,openfda:r.openfda||{}},provenance:state.provenance,filter:{topic:state.domain,format:state.format,text:state.text},items};}
+ function exportEvidence(type){if(!state.record)return;if(type==='csv')download(state.record.id+'-evidence.csv',E.evidenceCSV(filtered(),state.record,state.provenance),'text/csv;charset=utf-8');else json(state.record.id+'-evidence.json',payload());}
+ function syncHash(){if(!state.record)return;const p=new URLSearchParams({label:state.record.id,topic:state.domain,format:state.format});if(state.expanded)p.set('item',state.expanded);history.replaceState(null,'',location.pathname+'#'+p.toString());}
+ function link(text,url){const a=node('a',text);a.href=url;a.target='_blank';a.rel='noopener';return a;}
+ function showSource(item=null){
+  if(!state.record)return;const r=state.record,p=state.provenance;state.source=item;state.sourcePayload=item?E.publicItem(item,r,p):{record_id:r.id,set_id:r.set_id,version:r.version,effective_time:r.effective_time,openfda:r.openfda||{},provenance:p};$('source-title').textContent=item?item.title:C.summary(r).title;
+  const box=$('source-content');box.replaceChildren();const dl=node('dl',null,'source-fields');for(const [k,v] of [['Application',C.join(r.openfda?.application_number)],['Label date',C.date(r.effective_time)],['Version',r.version],['Record ID',r.id],['SPL set ID',r.set_id],['Snapshot',p.snapshot_id]]){dl.append(node('dt',k),node('dd',v||'—'));}box.append(dl);
+  const links=node('div',null,'source-links');links.append(link('Label record',C.recordURL(r.id)));if(r.set_id)links.append(link('DailyMed','https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid='+encodeURIComponent(r.set_id)));box.append(links);
+  if(item){for(const ref of item.sources){const section=node('div',null,'source-location');section.append(node('strong',ref.field+'['+ref.array_index+']'+(ref.table_index!==undefined?' · table '+(ref.table_index+1):'')),node('div',`Characters ${ref.start}–${ref.end}`));const original=Array.isArray(r[ref.field])?r[ref.field][ref.array_index]:r[ref.field],details=node('details');details.append(node('summary','Original value'),node('pre',String(original).slice(ref.start,ref.end)));section.append(details);box.append(section);}}
+  const details=node('details');details.append(node('summary','Identifiers & provenance'),node('pre',JSON.stringify({openfda:r.openfda||{},...p},null,2)));box.append(details);$('source-dialog').showModal();
+ }
+ $('close-source').addEventListener('click',()=>$('source-dialog').close());$('record-source').addEventListener('click',()=>showSource());
+ $('download-source').addEventListener('click',()=>{if(state.sourcePayload)json((state.source?.id||state.record.id)+'-source.json',state.sourcePayload);});
+ $('copy-source').addEventListener('click',async()=>{const r=state.record,p=state.provenance,refs=state.source?.sources.map(s=>s.field+'['+s.array_index+']').join('; ')||'';const value=`${C.summary(r).title}. Record ${r.id}; SPL set ${r.set_id}; version ${r.version}; ${C.date(r.effective_time)}. ${refs}. Snapshot ${p.snapshot_id}; ${p.snapshot_manifest}; source ZIP SHA-256 ${p.bulk_file_sha256}; JSON record index ${p.source_record_index}.`;try{await navigator.clipboard.writeText(value);$('copy-source').textContent='Copied';setTimeout(()=>$('copy-source').textContent='Copy citation',1200);}catch{const pre=node('pre',value);$('source-content').append(pre);}});
+ let searchTimer;$('drug-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.letter='all';list(0);},220);});$('drug-search').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(searchTimer);state.letter='all';list(0);}});$('search-button').addEventListener('click',()=>{state.letter='all';list(0);});
+ $('browse-by').addEventListener('change',()=>{state.browseBy=$('browse-by').value;state.groupKey=null;list(0);});$('apply-filters').addEventListener('click',()=>{document.querySelector('.filters').open=false;state.letter='all';list(0);});$('reset-filters').addEventListener('click',()=>{$('application').value='';$('product-type').value='';$('drug-search').value='';state.letter='all';list(0);});$('previous-drugs').addEventListener('click',()=>list(Math.max(0,state.offset-50)));$('next-drugs').addEventListener('click',()=>list(state.offset+50));
+ $('label-picker').addEventListener('change',()=>openLabel($('label-picker').value));let evidenceTimer;$('evidence-search').addEventListener('input',()=>{clearTimeout(evidenceTimer);evidenceTimer=setTimeout(()=>{state.text=$('evidence-search').value;state.page=0;state.expanded=filtered()[0]?.id||null;renderData();},170);});$('format-filter').addEventListener('change',()=>{state.format=$('format-filter').value;state.page=0;state.expanded=filtered()[0]?.id||null;renderData();syncHash();});$('previous-evidence').addEventListener('click',()=>{state.page=Math.max(0,state.page-1);state.expanded=null;renderData();});$('next-evidence').addEventListener('click',()=>{state.page++;state.expanded=null;renderData();});$('export-csv').addEventListener('click',()=>exportEvidence('csv'));$('export-json').addEventListener('click',()=>exportEvidence('json'));
+ $('export-record').addEventListener('change',async()=>{const mode=$('export-record').value;$('export-record').value='';if(!state.record)return;if(mode==='raw-json')json(state.record.id+'.json',state.record);else if(mode==='raw-csv')download(state.record.id+'-sections.csv',await C.sectionCSV(state.record,state.provenance),'text/csv;charset=utf-8');else if(mode==='evidence-json')exportEvidence('json');else if(mode==='evidence-csv')exportEvidence('csv');});
+ async function findInitialRecord(id,application){let result;if(id)result=await catalog.lookup(id);else if(application)result=await catalog.application(application);if(!result?.record)return;const r=result.record;const name=C.join(r.openfda?.brand_name)||C.join(r.openfda?.generic_name);if(name){$('drug-search').value=name;await list(0);const group=state.groups.find(g=>g.representativeId===r.id)||state.groups.find(g=>g.title.toLowerCase()===name.toLowerCase());if(group){await openGroup(group,r.id);return;}}
+  state.labels=[r];state.groupTitle=C.summary(r).title;renderLabelPicker(r.id);await openLabel(r.id);
+ }
+ async function init(){alphabet();status('Loading names…');$('search-button').disabled=true;try{state.manifest=await catalog.init();state.ready=true;$('search-button').disabled=false;const hash=new URLSearchParams(location.hash.slice(1)),params=new URLSearchParams(location.search);state.domain=E.DOMAINS.some(d=>d[0]===hash.get('topic'))?hash.get('topic'):'all';state.format=['table','text'].includes(hash.get('format'))?hash.get('format'):'all';$('format-filter').value=state.format;await list(0);status();const id=hash.get('label'),app=params.get('application')||hash.get('drug');if(id||app){await findInitialRecord(id,app);if(hash.get('item')&&state.items.some(i=>i.id===hash.get('item'))){state.expanded=hash.get('item');const index=filtered().findIndex(i=>i.id===state.expanded);state.page=index<0?0:Math.floor(index/PAGE);renderData();syncHash();}}}catch(e){status(e.message,true);}}
  init();
 })();

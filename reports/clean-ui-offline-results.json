@@ -1,0 +1,86 @@
+{
+  "run_at": "2026-12-10T19:20:45.175Z",
+  "test_type": "Complete saved snapshot + actual worker + JSDOM; external hosts blocked",
+  "source_records": 265535,
+  "passed": 19,
+  "external_requests": 0,
+  "local_requests": 637,
+  "results": [
+    {
+      "name": "Complete local index, A–Z controls and Lipitor open with all external hosts offline",
+      "status": "passed"
+    },
+    {
+      "name": "Success screen contains no snapshot banners, disclaimers or repeated explanatory notes",
+      "status": "passed"
+    },
+    {
+      "name": "Original JSON export retains the complete source record",
+      "status": "passed"
+    },
+    {
+      "name": "Evidence export retains all filtered items, source aliases and full bulk provenance",
+      "status": "passed"
+    },
+    {
+      "name": "SPL footnotes, multiline cells and numeric values stay separate and unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Every retained narrative span and table alias points to the original field",
+      "status": "passed"
+    },
+    {
+      "name": "Evidence CSV reassembles every source value without truncation",
+      "status": "passed"
+    },
+    {
+      "name": "Cell CSV retains table coordinates, merged headers, notes and provenance",
+      "status": "passed"
+    },
+    {
+      "name": "Nonclinical, PK, PD, safety, adverse and clinical tabs filter and open readable data",
+      "status": "passed"
+    },
+    {
+      "name": "Source details are on demand and include exact field locations and source downloads",
+      "status": "passed"
+    },
+    {
+      "name": "Tables-only filter and within-drug search apply to both view and downloads",
+      "status": "passed"
+    },
+    {
+      "name": "A–Z browsing and name pagination use the whole catalog, not sample records",
+      "status": "passed"
+    },
+    {
+      "name": "Ingredient browsing, zero matches and rapid searches do not leak stale results",
+      "status": "passed"
+    },
+    {
+      "name": "Records without harmonized names remain distinct and searchable by record ID",
+      "status": "passed"
+    },
+    {
+      "name": "A second drug and independent label picker load complete saved records",
+      "status": "passed"
+    },
+    {
+      "name": "Failed label load preserves the previous record, picker and header",
+      "status": "passed"
+    },
+    {
+      "name": "Table sanitizer strips scripts, event handlers and external resources",
+      "status": "passed"
+    },
+    {
+      "name": "Eight diverse reconstructions equal retained original source API records",
+      "status": "passed"
+    },
+    {
+      "name": "No external requests or uncaught UI exceptions",
+      "status": "passed"
+    }
+  ]
+}

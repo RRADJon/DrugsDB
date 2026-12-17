@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      refresh_labels:
+        description: 'Download a NEW FDA bulk export (leave OFF for interface updates)'
+        type: boolean
+        required: false
+        default: false
   schedule:
     - cron: '25 10 * * 4'
 permissions:
@@ -30,17 +36,81 @@ jobs:
         run: |
           python -m pip install -r requirements-snapshot.txt
           npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test saved-snapshot recovery and FDA downloader error handling
+        run: python -m unittest discover -s tests -p test_deployment_recovery.py -v
       - name: Stage tracked website files only
         run: |
           mkdir _site
           git ls-files -z | tar --null -T - -cf - | tar -xf - -C _site
-      - name: Build every bulk partition and validate every source record
+      - name: Restore the last complete label dataset cache
+        id: snapshot-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .label-snapshot
+          key: saved-labels-v3-${{ runner.os }}-lookup-${{ github.run_id }}
+          restore-keys: |
+            saved-labels-v3-${{ runner.os }}-
+      - name: Find the previous Pages artifact when the cache is empty
+        id: previous-pages
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.refresh_labels) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f _site/data/labels/current.json ]; then
-            echo 'Using the committed complete snapshot; no FDA access is needed.'
-          else
-            python -u scripts/build_snapshot.py --work-dir .snapshot-work --output _site/data/labels
-          fi
+          python3 - <<'PYTHON'
+          import json, os, pathlib, urllib.request, urllib.error
+          if any(pathlib.Path(p).is_file() for p in ('_site/data/labels/current.json', '.label-snapshot/current.json')):
+              raise SystemExit(0)
+          url = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts?name=github-pages&per_page=100"
+          request = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  artifacts = json.load(response).get('artifacts', [])
+          except (urllib.error.URLError, TimeoutError):
+              print('Could not list previous artifacts; the published-site recovery remains available.')
+              raise SystemExit(0)
+          candidates = [a for a in artifacts if not a.get('expired') and a.get('name') == 'github-pages' and a.get('workflow_run', {}).get('head_branch') == 'main' and str(a['workflow_run']['id']) != os.environ['GITHUB_RUN_ID']]
+          if candidates:
+              chosen = max(candidates, key=lambda a: a['created_at'])
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                  output.write('run_id=' + str(chosen['workflow_run']['id']) + '\n')
+          PYTHON
+      - name: Download the previous complete Pages artifact
+        id: previous-download
+        if: ${{ steps.previous-pages.outputs.run_id != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: ${{ steps.previous-pages.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: .previous-pages
+      - name: Unpack saved labels from the previous artifact
+        if: ${{ steps.previous-download.outcome == 'success' }}
+        continue-on-error: true
+        run: python scripts/unpack_pages_snapshot.py --archive .previous-pages/artifact.tar --output .previous-pages-labels
+      # Pushes and scheduled runs NEVER contact FDA. If the cache is absent,
+      # recover the exact published snapshot from this project's Pages site.
+      - name: Reuse complete saved labels for the interface update
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.refresh_labels) }}
+        run: |
+          python -u scripts/restore_snapshot.py \
+            --output _site/data/labels \
+            --cache .label-snapshot \
+            --backup .previous-pages-labels \
+            --base-url https://rradjon.github.io/DrugsDB/data/labels/ \
+            --report reports/snapshot-recovery.json
+      # An explicitly requested data refresh is isolated. If FDA fails,
+      # this job stops and the last successful public deployment stays in place.
+      - name: Build and fully audit an explicitly requested FDA refresh
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_labels }}
+        run: |
+          python -u scripts/build_snapshot.py --work-dir .refresh-work --output .refresh-site/data/labels
+          python -u scripts/check_snapshot.py --site .refresh-site
+          python -u scripts/restore_snapshot.py \
+            --source .refresh-site/data/labels \
+            --output _site/data/labels \
+            --offline \
+            --report reports/snapshot-recovery.json
       - name: Audit every published compressed pack and source-value hash
         run: python -u scripts/check_snapshot.py --site _site
       - name: Check search, exports and operation with all FDA origins blocked
@@ -58,6 +128,41 @@ jobs:
           trap 'kill "$server_pid"' EXIT
           curl --retry 5 --retry-connrefused --retry-delay 1 --max-time 10 -fsS http://127.0.0.1:8765/ > /dev/null
           npm run test:browser
+      - name: Prepare a verified complete dataset for cache
+        id: snapshot-key
+        env:
+          RESTORED_CACHE_KEY: ${{ steps.snapshot-cache.outputs.cache-matched-key }}
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib, os, pathlib, shutil
+          source = pathlib.Path('_site/data/labels')
+          fingerprint = hashlib.sha256((source / 'current.json').read_bytes()).hexdigest()
+          key = 'saved-labels-v3-' + os.environ['RUNNER_OS'] + '-' + fingerprint
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('key=' + key + '\n')
+          if os.environ.get('RESTORED_CACHE_KEY') != key:
+              target = pathlib.Path('.label-snapshot')
+              if target.exists():
+                  shutil.rmtree(target)
+              shutil.copytree(source, target)
+          PYTHON
+      - name: Save the complete verified dataset cache
+        if: ${{ steps.snapshot-cache.outputs.cache-matched-key != steps.snapshot-key.outputs.key }}
+        uses: actions/cache/save@v4
+        with:
+          path: .label-snapshot
+          key: ${{ steps.snapshot-key.outputs.key }}
+      - name: Summarize the dataset actually deployed
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, pathlib
+          report = json.loads(pathlib.Path('reports/snapshot-recovery.json').read_text())
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              out.write('### Saved label dataset\n')
+              out.write(f"Snapshot: `{report['snapshot_id']}`\n\n")
+              out.write(f"Records: {report['records']:,}; verified packs: {report['packs_verified']:,}.\n\n")
+              out.write('This acquisition step made zero openFDA requests. A data refresh runs only when explicitly selected.\n')
+          PYTHON
       - name: Upload the complete validated site
         id: pages_artifact
         uses: actions/upload-pages-artifact@v3
@@ -99,10 +204,9 @@ jobs:
                   print(f"Confirmed github-pages artifact {matches[0]['id']} in run {os.environ['GITHUB_RUN_ID']}")
                   break
               if len(matches) > 1:
-                  raise RuntimeError("Multiple github-pages artifacts in this run; refusing an ambiguous deployment")
+                  raise RuntimeError("Multiple github-pages artifacts; refusing ambiguous deployment")
               if attempt == 19:
-                  raise RuntimeError("Uploaded artifact is not visible through GitHub. Re-run the failed deploy job later; the previous site is unchanged.")
-              print(f"Artifact not visible yet; retry {attempt + 1}/20")
+                  raise RuntimeError("The uploaded artifact is not visible. Retry the deploy job later; the old site is unchanged.")
               time.sleep(3)
           PYTHON
       - name: Deploy the complete site

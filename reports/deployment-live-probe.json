@@ -1,0 +1,9 @@
+{
+  "snapshot_id": "2026-12-09-71f2467a5e6c-br1",
+  "records_in_published_manifest": 265535,
+  "total_packs": 9413,
+  "downloaded_live_packs_independently_hash_checked": 676,
+  "checked_compressed_bytes": 50310279,
+  "full_live_snapshot_recovery_completed": false,
+  "scope": "Live subset hash checks plus a complete synthetic recovery through the production auditor; no FDA calls."
+}

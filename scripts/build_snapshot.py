@@ -24,30 +24,61 @@ def metadata():
     with urlopen(Request(SOURCE,headers={'User-Agent':'DrugsDB-full-static-snapshot/2.0'}),timeout=90) as r:
         return json.load(r)['results']['drug']['label']
 def download(url, path):
-    """Resume interrupted ZIPs when the source honors byte ranges; validate CRC."""
+    """Resume valid byte ranges, report HTTP status, and promote only CRC-valid ZIPs."""
     if not url.startswith('https://download.open.fda.gov/drug/label/'):
         raise ValueError('Unexpected bulk-source host/path')
-    if path.exists():
-        with zipfile.ZipFile(path) as z:
-            if z.testzip() is None: return
-        raise RuntimeError(f'Invalid cached ZIP: {path}; remove only that file and retry')
+    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     partial=path.with_suffix(path.suffix+'.part')
+    def valid_zip(candidate):
+        try:
+            with zipfile.ZipFile(candidate) as archive:return archive.testzip() is None
+        except (OSError,ValueError,zipfile.BadZipFile):return False
+    if path.exists():
+        if valid_zip(path):return
+        os.replace(path,path.with_suffix(path.suffix+'.invalid'))
+        print(f'Quarantined invalid cached ZIP: {path.name}; downloading a replacement',flush=True)
+    if partial.exists() and valid_zip(partial):
+        os.replace(partial,path);return
     for attempt in range(6):
         offset=partial.stat().st_size if partial.exists() else 0
-        headers={'User-Agent':'DrugsDB-full-static-snapshot/2.0'}
-        if offset: headers['Range']=f'bytes={offset}-'
+        headers={'User-Agent':'DrugsDB-full-static-snapshot/3.0'}
+        if offset:headers['Range']=f'bytes={offset}-'
+        delay=min(30,2**attempt);detail=''
         try:
-            with urlopen(Request(url,headers=headers),timeout=90) as r:
-                append=offset and r.status==206
-                with partial.open('ab' if append else 'wb') as f:
-                    while chunk:=r.read(2*1024*1024): f.write(chunk)
-            with zipfile.ZipFile(partial) as z:
-                if z.testzip() is not None: raise ValueError('ZIP CRC failed')
+            with urlopen(Request(url,headers=headers),timeout=90) as response:
+                append=bool(offset and response.status==206)
+                if response.status==206:
+                    match=re.fullmatch(r'bytes (\d+)-(\d+)/(\d+|\*)',response.headers.get('Content-Range',''))
+                    if not match or int(match[1])!=offset:
+                        partial.unlink(missing_ok=True)
+                        raise ValueError('Invalid Content-Range; restarting the partial download')
+                expected=response.headers.get('Content-Length');received=0
+                with partial.open('ab' if append else 'wb') as target:
+                    while chunk:=response.read(2*1024*1024):
+                        target.write(chunk);received+=len(chunk)
+                if expected and expected.isdigit() and received!=int(expected):
+                    raise OSError('Incomplete HTTP response; partial bytes preserved')
+            if not valid_zip(partial):
+                partial.unlink(missing_ok=True)
+                raise ValueError('Downloaded response is not a CRC-valid ZIP')
             os.replace(partial,path);return
-        except (URLError,TimeoutError,OSError,ValueError,zipfile.BadZipFile) as e:
-            if attempt==5: raise RuntimeError(f'Download/CRC failed for {path.name}: {type(e).__name__}') from None
-            print(f'Retrying {path.name} ({type(e).__name__}); partial bytes preserved',flush=True)
-            time.sleep(min(30,2**attempt))
+        except HTTPError as error:
+            detail=f'HTTP {error.code}'
+            if error.code==416:
+                partial.unlink(missing_ok=True);delay=0
+                detail+=' (discarded an unusable partial range; retrying from byte zero)'
+            elif error.code not in (408,429,500,502,503,504):
+                hint=' The FDA bulk export may have changed; start a fresh refresh work directory.' if error.code==404 else ''
+                raise RuntimeError(f'FDA {detail} for {path.name}.{hint} The previously published dataset is unchanged.') from None
+            retry=error.headers.get('Retry-After','') if error.headers else ''
+            if retry.isdigit():delay=min(60,int(retry))
+        except (URLError,TimeoutError,OSError,ValueError,zipfile.BadZipFile) as error:
+            detail=f'{type(error).__name__}: {error}'
+        if attempt==5:
+            raise RuntimeError(f'Download/CRC failed for {path.name} after 6 attempts: {detail}. The previously published dataset is unchanged.') from None
+        print(f'Retrying {path.name}: {detail}; attempt {attempt+2}/6 in {delay}s',flush=True)
+        time.sleep(delay)
+
 def db_open(path):
     db=sqlite3.connect(path);db.execute('PRAGMA journal_mode=WAL');db.execute('PRAGMA synchronous=FULL')
     db.executescript('''

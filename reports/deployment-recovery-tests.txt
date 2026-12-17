@@ -1,0 +1,152 @@
+test_404_status_explains_failure_without_retry (test_deployment_recovery.DownloaderTests.test_404_status_explains_failure_without_retry) ... ok
+test_416_stale_partial_restarts_from_zero (test_deployment_recovery.DownloaderTests.test_416_stale_partial_restarts_from_zero) ... Retrying part.zip: HTTP 416 (discarded an unusable partial range; retrying from byte zero); attempt 2/6 in 0s
+ok
+test_429_retry_then_valid_zip (test_deployment_recovery.DownloaderTests.test_429_retry_then_valid_zip) ... Retrying part.zip: HTTP 429; attempt 2/6 in 2s
+ok
+test_complete_partial_requires_no_network (test_deployment_recovery.DownloaderTests.test_complete_partial_requires_no_network) ... ok
+test_invalid_cached_zip_quarantined (test_deployment_recovery.DownloaderTests.test_invalid_cached_zip_quarantined) ... Quarantined invalid cached ZIP: part.zip; downloading a replacement
+ok
+test_valid_byte_range_resume (test_deployment_recovery.DownloaderTests.test_valid_byte_range_resume) ... ok
+test_bad_remote_hash_never_promotes (test_deployment_recovery.RecoveryTests.test_bad_remote_hash_never_promotes) ... Reusing published website: 2026-12-09-synthetic-br1 / 1 label records
+ok
+test_cold_restore_and_offline_cache_roundtrip (test_deployment_recovery.RecoveryTests.test_cold_restore_and_offline_cache_roundtrip) ... Reusing published website: 2026-12-09-synthetic-br1 / 1 label records
+  4/4 compressed packs hash-checked
+{
+  "run_at": "2026-12-17T14:41:46.762983+00:00",
+  "source": "published website",
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "packs_verified": 4,
+  "compressed_data_bytes": 486,
+  "manifest_sha256": "00eec07616acda5c28fe37022861d6d8dcbb621b3674bd24693277287b67da17",
+  "openfda_requests": 0,
+  "resumed": 0,
+  "local": 0,
+  "downloaded": 4
+}
+Reusing cache: 2026-12-09-synthetic-br1 / 1 label records
+  4/4 compressed packs hash-checked
+{
+  "run_at": "2026-12-17T14:41:46.768316+00:00",
+  "source": "cache",
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "packs_verified": 4,
+  "compressed_data_bytes": 486,
+  "manifest_sha256": "00eec07616acda5c28fe37022861d6d8dcbb621b3674bd24693277287b67da17",
+  "openfda_requests": 0,
+  "resumed": 0,
+  "local": 4,
+  "downloaded": 0
+}
+ok
+test_corrupt_cache_repairs_only_one_pack (test_deployment_recovery.RecoveryTests.test_corrupt_cache_repairs_only_one_pack) ... Reusing cache: 2026-12-09-synthetic-br1 / 1 label records
+  4/4 compressed packs hash-checked
+{
+  "run_at": "2026-12-17T14:41:46.774901+00:00",
+  "source": "cache",
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "packs_verified": 4,
+  "compressed_data_bytes": 486,
+  "manifest_sha256": "00eec07616acda5c28fe37022861d6d8dcbb621b3674bd24693277287b67da17",
+  "openfda_requests": 0,
+  "resumed": 0,
+  "local": 3,
+  "downloaded": 1
+}
+ok
+test_explicit_source_beats_old_output (test_deployment_recovery.RecoveryTests.test_explicit_source_beats_old_output) ... Reusing explicit source: 2026-12-09-synthetic-br1 / 1 label records
+  4/4 compressed packs hash-checked
+{
+  "run_at": "2026-12-17T14:41:46.780436+00:00",
+  "source": "explicit source",
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "packs_verified": 4,
+  "compressed_data_bytes": 486,
+  "manifest_sha256": "00eec07616acda5c28fe37022861d6d8dcbb621b3674bd24693277287b67da17",
+  "openfda_requests": 0,
+  "resumed": 0,
+  "local": 4,
+  "downloaded": 0
+}
+ok
+test_failed_recovery_does_not_replace_old_output (test_deployment_recovery.RecoveryTests.test_failed_recovery_does_not_replace_old_output) ... Reusing published website: 2026-12-09-synthetic-br1 / 1 label records
+ok
+test_interrupted_stage_resumes_checked_packs (test_deployment_recovery.RecoveryTests.test_interrupted_stage_resumes_checked_packs) ... Reusing published website: 2026-12-09-synthetic-br1 / 1 label records
+Reusing published website: 2026-12-09-synthetic-br1 / 1 label records
+  4/4 compressed packs hash-checked
+{
+  "run_at": "2026-12-17T14:41:46.793761+00:00",
+  "source": "published website",
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "packs_verified": 4,
+  "compressed_data_bytes": 486,
+  "manifest_sha256": "00eec07616acda5c28fe37022861d6d8dcbb621b3674bd24693277287b67da17",
+  "openfda_requests": 0,
+  "resumed": 3,
+  "local": 0,
+  "downloaded": 1
+}
+ok
+test_manifest_hash_mismatch_rejected (test_deployment_recovery.RecoveryTests.test_manifest_hash_mismatch_rejected) ... ok
+test_paths_and_incomplete_source_counts_rejected (test_deployment_recovery.RecoveryTests.test_paths_and_incomplete_source_counts_rejected) ... ok
+test_previous_pages_tar_restores_without_network (test_deployment_recovery.RecoveryTests.test_previous_pages_tar_restores_without_network) ... Reusing previous Pages artifact: 2026-12-09-synthetic-br1 / 1 label records
+  4/4 compressed packs hash-checked
+{
+  "run_at": "2026-12-17T14:41:46.803064+00:00",
+  "source": "previous Pages artifact",
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "packs_verified": 4,
+  "compressed_data_bytes": 486,
+  "manifest_sha256": "00eec07616acda5c28fe37022861d6d8dcbb621b3674bd24693277287b67da17",
+  "openfda_requests": 0,
+  "resumed": 0,
+  "local": 4,
+  "downloaded": 0
+}
+ok
+test_restored_snapshot_passes_production_auditor (test_deployment_recovery.RecoveryTests.test_restored_snapshot_passes_production_auditor) ... Reusing cache: 2026-12-09-synthetic-br1 / 1 label records
+  4/4 compressed packs hash-checked
+{
+  "run_at": "2026-12-17T14:41:46.810737+00:00",
+  "source": "cache",
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "packs_verified": 4,
+  "compressed_data_bytes": 486,
+  "manifest_sha256": "00eec07616acda5c28fe37022861d6d8dcbb621b3674bd24693277287b67da17",
+  "openfda_requests": 0,
+  "resumed": 0,
+  "local": 4,
+  "downloaded": 0
+}
+1 original values checked
+{
+  "snapshot_id": "2026-12-09-synthetic-br1",
+  "source_export_date": "2026-12-09",
+  "records": 1,
+  "pooled_values": 1,
+  "field_references": 1,
+  "verified_pack_files": 4,
+  "compressed_data_bytes": 486,
+  "site_bytes": 1713,
+  "all_checks_pass": true
+}
+ok
+test_tar_traversal_and_symlinks_rejected (test_deployment_recovery.RecoveryTests.test_tar_traversal_and_symlinks_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.070s
+
+OK

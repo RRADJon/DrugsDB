@@ -2,7 +2,7 @@
   "name": "drugsdb-complete-saved-label-snapshot",
   "private": true,
   "scripts": {
-    "test": "node tests/core.test.cjs && node tests/evidence.test.cjs && node --max-old-space-size=4096 tests/offline.test.cjs",
+    "test": "node tests/core.test.cjs && node tests/medicine-filter.test.cjs && node tests/evidence.test.cjs && node --max-old-space-size=4096 tests/offline.test.cjs",
     "test:browser": "node tests/browser-offline.test.cjs"
   },
   "devDependencies": {

@@ -118,6 +118,17 @@ async function catalogIdle(page) {
       await setFiltersOpen(page, false);
       await catalogIdle(page);
       await page.waitForFunction(() => document.querySelector('#drug-search').value === '' && document.querySelector('#drug-page').textContent === '1–50' && document.querySelectorAll('.drug-button').length === 50);
+      // Medicine scope applies to the complete result list and alphabet, not
+      // just to the currently visible page. It is on by default.
+      assert(await page.locator('#medicines-only').isChecked());
+      const approvedCount = Number((await page.locator('#drug-count').innerText()).replace(/[^0-9]/g, ''));
+      await page.locator('#medicines-only').uncheck();
+      await catalogIdle(page);
+      const allCount = Number((await page.locator('#drug-count').innerText()).replace(/[^0-9]/g, ''));
+      assert(allCount > approvedCount);
+      await page.locator('#medicines-only').check();
+      await catalogIdle(page);
+      assert.equal(Number((await page.locator('#drug-count').innerText()).replace(/[^0-9]/g, '')), approvedCount);
       assert(await page.locator('#next-drugs').isEnabled());
       await page.locator('#next-drugs').click();
       await catalogIdle(page);

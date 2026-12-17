@@ -1,0 +1,62 @@
+{
+  "passed": 14,
+  "scope": "Rule tests + actual UI/client/worker with synthetic metadata and original label fixture; optional whole real metadata audit. Not graphical Chromium or full label-pack reconstruction.",
+  "results": [
+    {
+      "name": "Saved approval index hash, count and ORIG/AP criteria validate",
+      "status": "passed"
+    },
+    {
+      "name": "Human NDA, ANDA, BLA and approved OTC labels qualify",
+      "status": "passed"
+    },
+    {
+      "name": "Ethanol and magnesium chloride without approved applications are hidden",
+      "status": "passed"
+    },
+    {
+      "name": "CFR monographs, unknown applications, missing types and nonhuman products do not qualify",
+      "status": "passed"
+    },
+    {
+      "name": "Ingredient names are not blacklisted: approved medicinal alcohol remains eligible",
+      "status": "passed"
+    },
+    {
+      "name": "Malformed or incomplete approval references fail closed",
+      "status": "passed"
+    },
+    {
+      "name": "Medicine checkbox is on by default and the initial picker excludes unmatched relabels",
+      "status": "passed"
+    },
+    {
+      "name": "Search, alphabet counts and group label counts respect medicine scope",
+      "status": "passed"
+    },
+    {
+      "name": "Unchecking restores all label groups and label versions without changing source data",
+      "status": "passed"
+    },
+    {
+      "name": "Rechecking after switching browse mode restricts the picker and records scope provenance",
+      "status": "passed"
+    },
+    {
+      "name": "Re-enabling medicine scope clears an excluded active entry rather than leaving it displayed",
+      "status": "passed"
+    },
+    {
+      "name": "No raw source mutations, no external requests and no uncaught UI exceptions",
+      "status": "passed"
+    },
+    {
+      "name": "An explicit excluded-record bookmark visibly switches to All labels",
+      "status": "passed"
+    },
+    {
+      "name": "Entire real cached catalog remains covered in All mode; default counts match approval rules",
+      "status": "passed"
+    }
+  ]
+}

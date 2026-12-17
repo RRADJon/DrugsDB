@@ -1,0 +1,9 @@
+test_cp1252_and_duplicate_original_approvals (test_medicine_reference.MedicineSourceTests.test_cp1252_and_duplicate_original_approvals) ... ok
+test_empty_or_malformed_source_rejected (test_medicine_reference.MedicineSourceTests.test_empty_or_malformed_source_rejected) ... ok
+test_original_approval_required_not_tentative_or_supplement_only (test_medicine_reference.MedicineSourceTests.test_original_approval_required_not_tentative_or_supplement_only) ... ok
+test_source_numbers_are_zero_padded_for_join (test_medicine_reference.MedicineSourceTests.test_source_numbers_are_zero_padded_for_join) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK

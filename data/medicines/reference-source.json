@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "reference_id": "drugsfda-orig-ap-cdc915113b731321",
+  "source_date": "2026-12-16",
+  "retrieved_at": "2026-12-17T17:57:14.995233+00:00",
+  "source_zip_url": "https://www.fda.gov/media/89850/download?attachment=",
+  "source_zip_sha256": "cdc915113b731321968ac064e3fef7e50423619ea8144edca200a00cdac85267",
+  "source_members_sha256": {
+    "Applications.txt": "8c1f65e5274a866c77bb9e3079688f3770d02e120ad7390e0479e0f47b68636c",
+    "Submissions.txt": "061611df501586fd4cb5b6e590d65c9996e1bb6714f71650e880bc95637e7811"
+  },
+  "criteria": {
+    "application_types": [
+      "NDA",
+      "ANDA",
+      "BLA"
+    ],
+    "submission_type": "ORIG",
+    "submission_status": "AP",
+    "human_product_types": [
+      "HUMAN PRESCRIPTION DRUG",
+      "HUMAN OTC DRUG"
+    ]
+  },
+  "application_count": 25548
+}
